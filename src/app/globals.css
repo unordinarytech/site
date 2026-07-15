@@ -3,7 +3,7 @@
 :root {
   --background: #0e0e0e;
   --foreground: #f0f0ee;
-  --accent: #ff7830;
+  --accent: #ff542f;
 }
 
 @theme inline {
@@ -23,6 +23,7 @@
   body {
     margin: 0;
     min-height: 100%;
+    overscroll-behavior: none;
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-roboto-mono), monospace;
@@ -32,5 +33,15 @@
   ::selection {
     background: var(--foreground);
     color: var(--background);
+  }
+
+  html,
+  html *,
+  html *::before,
+  html *::after {
+    cursor:
+      url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
+        0 0,
+      none !important;
   }
 }
