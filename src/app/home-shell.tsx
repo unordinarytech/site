@@ -10,21 +10,16 @@ const projects = [
   {
     name: "Furnace",
     description: "A harness tending designed perfection",
-    siteHref: "https://getfurnace.vercel.app/",
+    siteHref: "https://furnace.unordinary.software",
     sourceHref: "https://github.com/amoreX/furnace",
     mark: "furnace",
   },
   {
     name: "Perch",
     description: "Put an agent in your macOS notch",
+    siteHref: "https://perch.unordinary.software/",
     sourceHref: "https://github.com/amoreX/perch",
     mark: "perch",
-  },
-  {
-    name: "Flash",
-    description: "Agentic mail, for everyone",
-    sourceHref: "https://github.com/ronishrohan/flash",
-    mark: "flash",
   },
   {
     name: "TeamChannel",
@@ -52,20 +47,6 @@ function ProjectMark({ mark }: { mark: string }) {
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  if (mark === "flash") {
-    return (
-      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none" aria-hidden="true">
-        <path
-          d="M10.4995 13.5001L20.9995 3.00005M10.6271 13.8281L13.2552 20.5861C13.4867 21.1815 13.6025 21.4791 13.7693 21.566C13.9139 21.6414 14.0862 21.6415 14.2308 21.5663C14.3977 21.4796 14.5139 21.1821 14.7461 20.587L21.3364 3.69925C21.5461 3.16207 21.6509 2.89348 21.5935 2.72185C21.5437 2.5728 21.4268 2.45583 21.2777 2.40604C21.1061 2.34871 20.8375 2.45352 20.3003 2.66315L3.41258 9.25349C2.8175 9.48572 2.51997 9.60183 2.43326 9.76873C2.35809 9.91342 2.35819 10.0857 2.43353 10.2303C2.52043 10.3971 2.81811 10.5128 3.41345 10.7444L10.1715 13.3725C10.2923 13.4195 10.3527 13.443 10.4036 13.4793C10.4487 13.5114 10.4881 13.5509 10.5203 13.596C10.5566 13.6468 10.5801 13.7073 10.6271 13.8281Z"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
           strokeLinejoin="round"
         />
       </svg>
@@ -236,6 +217,12 @@ export function HomeShell() {
 
     setPosition(cursor, targetX, targetY);
     ghostState.forEach(({ element }) => setPosition(element, targetX, targetY));
+    const revealFrame = requestAnimationFrame(() => {
+      cursor.style.opacity = "1";
+      ghosts.forEach((ghost) => {
+        ghost.style.opacity = "1";
+      });
+    });
 
     const moveGhosts = (time: number) => {
       let settled = true;
@@ -306,6 +293,7 @@ export function HomeShell() {
       window.removeEventListener("blur", hideCursor);
       document.removeEventListener("mouseleave", hideCursor);
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(revealFrame);
     };
   }, []);
 
@@ -319,38 +307,42 @@ export function HomeShell() {
       <div
         ref={cursorRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-50 opacity-0"
+        className="pointer-events-none fixed inset-0 z-50 opacity-0 transition-opacity duration-500"
       >
-        <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent" />
-        <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent" />
+        <span
+          className={`absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`}
+        />
+        <span
+          className={`absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`}
+        />
         <span
           ref={cursorSquareRef}
-          className="absolute left-[calc(var(--cursor-x)-6px)] top-[calc(var(--cursor-y)-6px)] h-3 w-3 bg-accent"
+          className={`absolute left-[calc(var(--cursor-x)-6px)] top-[calc(var(--cursor-y)-6px)] h-3 w-3 ${phase === "intro" ? "scale-[0.25] bg-white" : "scale-100 bg-accent"}`}
         />
       </div>
       <div
         ref={ghostCursorOneRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-40 opacity-0"
+        className="pointer-events-none fixed inset-0 z-40 opacity-0 transition-opacity duration-500"
       >
-        <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/50" />
-        <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/50" />
+        <span className={`absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/50 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
+        <span className={`absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/50 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
       </div>
       <div
         ref={ghostCursorTwoRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-40 opacity-0"
+        className="pointer-events-none fixed inset-0 z-40 opacity-0 transition-opacity duration-500"
       >
-        <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/25" />
-        <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/25" />
+        <span className={`absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/25 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
+        <span className={`absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/25 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
       </div>
       <div
         ref={ghostCursorThreeRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-40 opacity-0"
+        className="pointer-events-none fixed inset-0 z-40 opacity-0 transition-opacity duration-500"
       >
-        <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/10" />
-        <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/10" />
+        <span className={`absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/10 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
+        <span className={`absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/10 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
       </div>
       {introEnabled && (
         <div
@@ -417,23 +409,35 @@ export function HomeShell() {
             </p>
 
             <ul className="m-0 list-none p-0 text-[0.95rem] font-thin tracking-[-0.02em]">
-              <li
-                data-cursor-target
-                className="cursor-pointer py-2 hover:bg-accent hover:text-background hover:font-normal"
-              >
-                Nihal Rahman
+              <li>
+                <a
+                  href="https://x.com/nihaliscoding/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                >
+                  Nihal Rahman
+                </a>
               </li>
-              <li
-                data-cursor-target
-                className="cursor-pointer border-t border-foreground/25 py-2 hover:bg-accent hover:text-background hover:font-normal"
-              >
-                Kushagra
+              <li className="border-t border-foreground/25">
+                <a
+                  href="https://x.com/Finetunedxd"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                >
+                  Kushagra
+                </a>
               </li>
-              <li
-                data-cursor-target
-                className="cursor-pointer border-t border-foreground/25 py-2 hover:bg-accent hover:text-background hover:font-normal"
-              >
-                Ronish Rohan
+              <li className="border-t border-foreground/25">
+                <a
+                  href="https://x.com/ronish1o"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                >
+                  Ronish Rohan
+                </a>
               </li>
             </ul>
             </div>
@@ -443,11 +447,8 @@ export function HomeShell() {
                 Projects
               </p>
               <ul className="m-0 list-none p-0 text-[0.95rem] font-thin tracking-[-0.02em]">
-                {projects.map((project, index) => (
-                  <li
-                    key={project.name}
-                    className={index === 0 ? "" : "border-t border-foreground/25"}
-                  >
+                {projects.map((project) => (
+                  <li key={project.name}>
                     <div className="py-4">
                       <div className="flex items-center gap-3">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center text-foreground">
