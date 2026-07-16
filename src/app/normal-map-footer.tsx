@@ -32,7 +32,7 @@ const lightingShaderSource = `
       uv.x = (uv.x - 0.5) * scale + 0.5;
     }
 
-    uv.y -= 0.08;
+    uv.y -= 0.12;
 
     vec3 normalSample = texture2D(uNormalMap, uv).rgb;
     float surfaceMask = smoothstep(

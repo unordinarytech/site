@@ -133,7 +133,7 @@ function HoverScrambleText({ children }: { children: string }) {
       if (now - lastUpdate < 80) return;
       lastUpdate = now;
 
-      const radius = Math.min(220, Math.max(130, window.innerWidth * 0.16));
+      const radius = Math.min(190, Math.max(110, window.innerWidth * 0.14));
       const range = document.createRange();
       const characters: { index: number; distance: number; line: number }[] =
         [];
@@ -215,6 +215,8 @@ export function HomeShell() {
   const [phase, setPhase] = useState<"intro" | "leaving" | "home">(
     introEnabled ? "intro" : "home",
   );
+  const [pointerSeen, setPointerSeen] = useState(false);
+  const introCursorRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorSquareRef = useRef<HTMLSpanElement>(null);
   const ghostCursorOneRef = useRef<HTMLDivElement>(null);
@@ -222,6 +224,7 @@ export function HomeShell() {
   const ghostCursorThreeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const introCursor = introCursorRef.current;
     const cursor = cursorRef.current;
     const square = cursorSquareRef.current;
     const ghosts = [
@@ -229,7 +232,7 @@ export function HomeShell() {
       ghostCursorTwoRef.current,
       ghostCursorThreeRef.current,
     ].filter((ghost): ghost is HTMLDivElement => ghost !== null);
-    if (!cursor || !square || ghosts.length !== 3) return;
+    if (!introCursor || !cursor || !square || ghosts.length !== 3) return;
 
     let targetX = window.innerWidth / 2;
     let targetY = window.innerHeight / 2;
@@ -249,6 +252,7 @@ export function HomeShell() {
     };
 
     setPosition(cursor, targetX, targetY);
+    setPosition(introCursor, targetX, targetY);
     ghostState.forEach(({ element }) => setPosition(element, targetX, targetY));
 
     const moveGhosts = (time: number) => {
@@ -296,6 +300,8 @@ export function HomeShell() {
       cursor.style.opacity = "1";
       square.style.opacity = bounds ? "0" : "1";
       setPosition(cursor, x, y);
+      setPosition(introCursor, event.clientX, event.clientY);
+      setPointerSeen(true);
       targetX = x;
       targetY = y;
       ghosts.forEach((ghost) => {
@@ -331,44 +337,11 @@ export function HomeShell() {
   return (
     <>
       <div
-        ref={cursorRef}
+        ref={introCursorRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-50 opacity-0 transition-opacity duration-500"
+        className={`pointer-events-none fixed inset-0 z-50 hidden transition-opacity duration-500 md:block ${pointerSeen && phase === "intro" ? "opacity-100" : "opacity-0"}`}
       >
-        <span
-          className={`absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`}
-        />
-        <span
-          className={`absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`}
-        />
-        <span
-          ref={cursorSquareRef}
-          className={`absolute left-[calc(var(--cursor-x)-6px)] top-[calc(var(--cursor-y)-6px)] h-3 w-3 ${phase === "intro" ? "scale-[0.25] bg-white" : "scale-100 bg-accent"}`}
-        />
-      </div>
-      <div
-        ref={ghostCursorOneRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-40 opacity-0 transition-opacity duration-500"
-      >
-        <span className={`absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/50 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
-        <span className={`absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/50 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
-      </div>
-      <div
-        ref={ghostCursorTwoRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-40 opacity-0 transition-opacity duration-500"
-      >
-        <span className={`absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/25 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
-        <span className={`absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/25 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
-      </div>
-      <div
-        ref={ghostCursorThreeRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-40 opacity-0 transition-opacity duration-500"
-      >
-        <span className={`absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/10 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
-        <span className={`absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/10 mix-blend-multiply transition-opacity duration-500 ${phase === "intro" ? "opacity-0" : "opacity-100"}`} />
+        <span className="absolute left-[calc(var(--cursor-x)-6px)] top-[calc(var(--cursor-y)-6px)] h-3 w-3 scale-[0.25] bg-white" />
       </div>
       {introEnabled && (
         <div
@@ -394,6 +367,42 @@ export function HomeShell() {
           transitionDelay: phase === "home" ? "0.1s" : "0s",
         }}
       >
+        <div
+          ref={cursorRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-500 md:block"
+        >
+          <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent mix-blend-multiply" />
+          <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent mix-blend-multiply" />
+          <span
+            ref={cursorSquareRef}
+            className="absolute left-[calc(var(--cursor-x)-6px)] top-[calc(var(--cursor-y)-6px)] h-3 w-3 bg-accent"
+          />
+        </div>
+        <div
+          ref={ghostCursorOneRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 hidden opacity-0 transition-opacity duration-500 md:block"
+        >
+          <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/50 mix-blend-multiply" />
+          <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/50 mix-blend-multiply" />
+        </div>
+        <div
+          ref={ghostCursorTwoRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 hidden opacity-0 transition-opacity duration-500 md:block"
+        >
+          <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/25 mix-blend-multiply" />
+          <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/25 mix-blend-multiply" />
+        </div>
+        <div
+          ref={ghostCursorThreeRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 hidden opacity-0 transition-opacity duration-500 md:block"
+        >
+          <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/10 mix-blend-multiply" />
+          <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/10 mix-blend-multiply" />
+        </div>
         <section className="min-h-[100dvh] p-12">
           <div className="relative z-[60] grid gap-16 lg:grid-cols-[minmax(0,68ch)_minmax(20rem,28rem)] lg:gap-20 lg:justify-between">
             <div data-scramble-zone className="max-w-[68ch]">
