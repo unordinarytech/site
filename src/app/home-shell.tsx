@@ -491,7 +491,7 @@ export function HomeShell() {
                   href="https://x.com/nihaliscoding/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                 >
                   <span className="flex items-center gap-2">
                     <ExternalArrow />
@@ -504,7 +504,7 @@ export function HomeShell() {
                   href="https://x.com/Finetunedxd"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                 >
                   <span className="flex items-center gap-2">
                     <ExternalArrow />
@@ -517,7 +517,7 @@ export function HomeShell() {
                   href="https://x.com/ronish1o"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                 >
                   <span className="flex items-center gap-2">
                     <ExternalArrow />
@@ -560,7 +560,7 @@ export function HomeShell() {
                             href={project.siteHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
+                            className="relative z-[70] inline-flex min-h-11 items-center border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                           >
                             Visit site
                           </a>
@@ -570,7 +570,7 @@ export function HomeShell() {
                             href={project.sourceHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
+                            className="relative z-[70] inline-flex min-h-11 items-center border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                           >
                             View source
                           </a>
