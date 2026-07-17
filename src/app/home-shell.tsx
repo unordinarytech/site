@@ -551,7 +551,7 @@ export function HomeShell() {
                           )}
                         </span>
                       </div>
-                      <p className="mb-3 mt-2 text-[clamp(0.6rem,0.75vw,1.01rem)] font-thin leading-[1.4] text-foreground/55">
+                      <p className="mb-3 mt-2 text-[clamp(0.75rem,0.9vw,1.01rem)] font-thin leading-[1.4] text-foreground/55">
                         {project.description}
                       </p>
                       <div className="flex gap-2">
@@ -560,7 +560,7 @@ export function HomeShell() {
                             href={project.siteHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.58rem,0.7vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
+                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
                           >
                             Visit site
                           </a>
@@ -570,7 +570,7 @@ export function HomeShell() {
                             href={project.sourceHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.58rem,0.7vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
+                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
                           >
                             View source
                           </a>
