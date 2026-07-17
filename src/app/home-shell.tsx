@@ -448,9 +448,9 @@ export function HomeShell() {
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.65fr)]">
             <div className="w-full p-6 md:p-12">
               <div data-scramble-zone className="max-w-[68ch]">
-            <p className="mb-10 text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
+            <h1 className="m-0 mb-10 text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
               <HoverScrambleText>Unordinary Software</HoverScrambleText>
-            </p>
+            </h1>
 
             <p className="mb-6 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
               <HoverScrambleText>Welcome, stranger.</HoverScrambleText>
@@ -530,9 +530,9 @@ export function HomeShell() {
             </div>
 
             <aside className="w-full border-t border-foreground/25 p-6 text-left md:p-12 lg:border-t-0">
-              <p className="mb-5 text-right text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
+              <h2 className="m-0 mb-5 text-right text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
                 Projects
-              </p>
+              </h2>
               <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em]">
                 {projects.map((project) => (
                   <li key={project.name}>
