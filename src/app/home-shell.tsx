@@ -6,7 +6,16 @@ import { ScrambledIntroduction } from "./text-scramble";
 
 const introEnabled = process.env.NEXT_PUBLIC_ENABLE_INTRO !== "false";
 const scrambleCharacters = "!<>-_\\/[]{}=+*^?#";
-const projects = [
+type Project = {
+  name: string;
+  description: string;
+  siteHref?: string;
+  sourceHref?: string;
+  mark: string;
+  status?: "in progress";
+};
+
+const projects: Project[] = [
   {
     name: "Furnace",
     description: "A harness tending designed perfection",
@@ -32,8 +41,26 @@ const projects = [
     description: "Shared workspaces for teams and agents",
     sourceHref: "https://github.com/kushagra2503/team-channel",
     mark: "team-channel",
+    status: "in progress",
   },
 ];
+
+function ExternalArrow() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className="h-3 w-3 shrink-0 group-hover:opacity-0"
+    >
+      <path
+        d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="square"
+      />
+    </svg>
+  );
+}
 
 function ProjectMark({ mark }: { mark: string }) {
   if (mark === "furnace") {
@@ -135,44 +162,58 @@ function HoverScrambleText({ children }: { children: string }) {
 
       const radius = Math.min(190, Math.max(110, window.innerWidth * 0.14));
       const range = document.createRange();
+      const lineBounds = new Map<number, { first: number; last: number }>();
       const characters: { index: number; distance: number; line: number }[] =
         [];
 
       for (let index = 0; index < children.length; index += 1) {
+        if (/\s/.test(children[index])) continue;
+
         range.setStart(textNode, index);
         range.setEnd(textNode, index + 1);
         const rect = range.getBoundingClientRect();
         if (!rect.width && !rect.height) continue;
 
+        const line = Math.round(rect.top);
+        const bounds = lineBounds.get(line);
+        if (bounds) {
+          bounds.last = index;
+        } else {
+          lineBounds.set(line, { first: index, last: index });
+        }
+
         const x = Math.max(rect.left, Math.min(event.clientX, rect.right));
         const y = Math.max(rect.top, Math.min(event.clientY, rect.bottom));
         const distance = Math.hypot(event.clientX - x, event.clientY - y);
         if (distance <= radius) {
-          characters.push({
-            index,
-            distance,
-            line: Math.round(rect.top),
-          });
+          characters.push({ index, distance, line });
         }
       }
 
-      if (!characters.length) {
+      const eligibleCharacters = characters.filter(({ index, line }) => {
+        const bounds = lineBounds.get(line);
+        return bounds && index !== bounds.first && index !== bounds.last;
+      });
+
+      if (!eligibleCharacters.length) {
         resetText();
         return;
       }
 
-      characters.sort((first, second) => first.distance - second.distance);
-      const selected: typeof characters = [];
+      eligibleCharacters.sort(
+        (first, second) => first.distance - second.distance,
+      );
+      const selected: typeof eligibleCharacters = [];
       const usedLines = new Set<number>();
 
-      for (const character of characters) {
+      for (const character of eligibleCharacters) {
         if (usedLines.has(character.line)) continue;
         selected.push(character);
         usedLines.add(character.line);
         if (selected.length === 5) break;
       }
 
-      for (const character of characters) {
+      for (const character of eligibleCharacters) {
         if (selected.length === 5) break;
         if (!selected.some(({ index }) => index === character.index)) {
           selected.push(character);
@@ -352,14 +393,14 @@ export function HomeShell() {
             pointerEvents: phase === "intro" ? "auto" : "none",
           }}
         >
-          <h1 className="relative z-[60] m-0 select-none text-center text-[clamp(0.8rem,1.7vw,1.5rem)] font-thin leading-[1.15] tracking-[-0.04em]">
+          <h1 className="relative z-[60] m-0 select-none text-center text-[clamp(0.8rem,1.7vw,2.1rem)] font-thin leading-[1.15] tracking-[-0.04em]">
             <ScrambledIntroduction onComplete={handleIntroComplete} />
           </h1>
         </div>
       )}
 
       <div
-        className="fixed inset-0 overflow-y-auto overscroll-none transition-opacity duration-[600ms] motion-reduce:transition-none"
+        className="no-scrollbar fixed inset-0 overflow-y-auto overscroll-none transition-opacity duration-[600ms] motion-reduce:transition-none"
         aria-hidden={phase !== "home"}
         style={{
           opacity: phase === "home" ? 1 : 0,
@@ -403,18 +444,19 @@ export function HomeShell() {
           <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/10 mix-blend-multiply" />
           <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/10 mix-blend-multiply" />
         </div>
-        <section className="min-h-[100dvh] p-12">
-          <div className="relative z-[60] grid gap-16 lg:grid-cols-[minmax(0,68ch)_minmax(20rem,28rem)] lg:gap-20 lg:justify-between">
-            <div data-scramble-zone className="max-w-[68ch]">
-            <p className="mb-10 text-[clamp(0.85rem,1.15vw,1.05rem)] font-thin leading-[1.4] tracking-[-0.03em]">
+        <section className="relative z-[60] grid min-h-[100dvh] grid-rows-[auto_minmax(30dvh,1fr)]">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.65fr)]">
+            <div className="w-full p-6 md:p-12">
+              <div data-scramble-zone className="max-w-[68ch]">
+            <p className="mb-10 text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
               <HoverScrambleText>Unordinary Software</HoverScrambleText>
             </p>
 
-            <p className="mb-6 text-[clamp(0.75rem,1vw,0.95rem)] font-thin leading-[1.85] tracking-[-0.02em]">
+            <p className="mb-6 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
               <HoverScrambleText>Welcome, stranger.</HoverScrambleText>
             </p>
 
-            <p className="mb-6 text-[clamp(0.75rem,1vw,0.95rem)] font-thin leading-[1.85] tracking-[-0.02em]">
+            <p className="mb-6 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
               <HoverScrambleText>
                 {"We build and ship solutions to our own problems, in the open. They tend to be problems other engineers and developers have too. Most of what we make is open source, so feel free to browse our projects on "}
               </HoverScrambleText>
@@ -422,7 +464,7 @@ export function HomeShell() {
                 href="https://github.com/unordinary"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative z-[70] text-foreground underline decoration-[1px] decoration-foreground underline-offset-4 hover:text-accent hover:decoration-accent focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-2"
+                className="relative z-[70] inline-block px-1 text-foreground underline decoration-[1px] decoration-foreground underline-offset-4 hover:bg-accent hover:text-background hover:font-normal hover:decoration-background focus-visible:bg-accent focus-visible:text-background focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-2"
               >
                 GitHub
               </a>
@@ -431,57 +473,67 @@ export function HomeShell() {
               </HoverScrambleText>
             </p>
 
-            <p className="mb-8 text-[clamp(0.75rem,1vw,0.95rem)] font-thin leading-[1.85] tracking-[-0.02em]">
+            <p className="mb-8 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
               <HoverScrambleText>
                 {"If you want to get in touch, say hello wherever you find us."}
               </HoverScrambleText>
             </p>
 
-            <p className="mb-4 text-[clamp(0.75rem,1vw,0.95rem)] font-thin leading-[1.85] tracking-[-0.02em]">
+            <p className="mb-4 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
               <HoverScrambleText>
                 Just kidding, here are our profiles.
               </HoverScrambleText>
             </p>
 
-            <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,0.95rem)] font-thin tracking-[-0.02em]">
+            <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em]">
               <li>
                 <a
                   href="https://x.com/nihaliscoding/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
                 >
+                  <span className="flex items-center gap-2">
+                    <ExternalArrow />
                   Nihal Rahman
+                  </span>
                 </a>
               </li>
-              <li className="border-t border-foreground/25">
+              <li>
                 <a
                   href="https://x.com/Finetunedxd"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
                 >
+                  <span className="flex items-center gap-2">
+                    <ExternalArrow />
                   Kushagra
+                  </span>
                 </a>
               </li>
-              <li className="border-t border-foreground/25">
+              <li>
                 <a
                   href="https://x.com/ronish1o"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
                 >
+                  <span className="flex items-center gap-2">
+                    <ExternalArrow />
                   Ronish Rohan
+                  </span>
                 </a>
               </li>
             </ul>
+              </div>
             </div>
 
-            <aside className="w-full max-w-[28rem] justify-self-end text-left">
-              <p className="mb-5 text-right text-[clamp(0.85rem,1.15vw,1.05rem)] font-thin leading-[1.4] tracking-[-0.03em]">
+            <aside className="w-full border-t border-foreground/25 p-6 text-left md:p-12 lg:border-t-0">
+              <p className="mb-5 text-right text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
                 Projects
               </p>
-              <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,0.95rem)] font-thin tracking-[-0.02em]">
+              <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em]">
                 {projects.map((project) => (
                   <li key={project.name}>
                     <div className="py-4">
@@ -489,9 +541,17 @@ export function HomeShell() {
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center text-foreground">
                           <ProjectMark mark={project.mark} />
                         </span>
-                        <span>{project.name}</span>
+                        <span>
+                          {project.name}
+                          {project.status && (
+                            <span className="text-foreground/55">
+                              {" "}
+                              ({project.status})
+                            </span>
+                          )}
+                        </span>
                       </div>
-                      <p className="mb-3 mt-2 text-[clamp(0.6rem,0.75vw,0.72rem)] font-thin leading-[1.4] text-foreground/55">
+                      <p className="mb-3 mt-2 text-[clamp(0.6rem,0.75vw,1.01rem)] font-thin leading-[1.4] text-foreground/55">
                         {project.description}
                       </p>
                       <div className="flex gap-2">
@@ -500,7 +560,7 @@ export function HomeShell() {
                             href={project.siteHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.58rem,0.7vw,0.68rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
+                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.58rem,0.7vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
                           >
                             Visit site
                           </a>
@@ -510,7 +570,7 @@ export function HomeShell() {
                             href={project.sourceHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.58rem,0.7vw,0.68rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
+                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.58rem,0.7vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
                           >
                             View source
                           </a>
@@ -522,6 +582,10 @@ export function HomeShell() {
               </ul>
             </aside>
           </div>
+          <div
+            aria-hidden="true"
+            className="min-h-[30dvh]"
+          />
         </section>
 
         <footer className="relative isolate aspect-[3/1] min-h-0 overflow-hidden bg-background">
