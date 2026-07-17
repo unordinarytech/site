@@ -448,7 +448,7 @@ export function HomeShell() {
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.65fr)]">
             <div className="w-full p-6 md:p-12">
               <div data-scramble-zone className="max-w-[68ch]">
-            <h1 className="m-0 mb-10 text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
+            <h1 className="m-0 mb-10 text-[clamp(1.1rem,1.8vw,2.1rem)] font-thin leading-[1.25] tracking-[-0.03em]">
               <HoverScrambleText>Unordinary Software</HoverScrambleText>
             </h1>
 
