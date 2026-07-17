@@ -448,9 +448,9 @@ export function HomeShell() {
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.65fr)]">
             <div className="w-full p-6 md:p-12">
               <div data-scramble-zone className="max-w-[68ch]">
-            <p className="mb-10 text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
+            <h1 className="m-0 mb-10 text-[clamp(1.1rem,1.8vw,2.1rem)] font-thin leading-[1.25] tracking-[-0.03em]">
               <HoverScrambleText>Unordinary Software</HoverScrambleText>
-            </p>
+            </h1>
 
             <p className="mb-6 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
               <HoverScrambleText>Welcome, stranger.</HoverScrambleText>
@@ -491,7 +491,7 @@ export function HomeShell() {
                   href="https://x.com/nihaliscoding/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                 >
                   <span className="flex items-center gap-2">
                     <ExternalArrow />
@@ -504,7 +504,7 @@ export function HomeShell() {
                   href="https://x.com/Finetunedxd"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                 >
                   <span className="flex items-center gap-2">
                     <ExternalArrow />
@@ -517,7 +517,7 @@ export function HomeShell() {
                   href="https://x.com/ronish1o"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative z-[70] block py-2 hover:bg-accent hover:text-background hover:font-normal"
+                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                 >
                   <span className="flex items-center gap-2">
                     <ExternalArrow />
@@ -530,9 +530,9 @@ export function HomeShell() {
             </div>
 
             <aside className="w-full border-t border-foreground/25 p-6 text-left md:p-12 lg:border-t-0">
-              <p className="mb-5 text-right text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
+              <h2 className="m-0 mb-5 text-right text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
                 Projects
-              </p>
+              </h2>
               <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em]">
                 {projects.map((project) => (
                   <li key={project.name}>
@@ -551,7 +551,7 @@ export function HomeShell() {
                           )}
                         </span>
                       </div>
-                      <p className="mb-3 mt-2 text-[clamp(0.6rem,0.75vw,1.01rem)] font-thin leading-[1.4] text-foreground/55">
+                      <p className="mb-3 mt-2 text-[clamp(0.75rem,0.9vw,1.01rem)] font-thin leading-[1.4] text-foreground/55">
                         {project.description}
                       </p>
                       <div className="flex gap-2">
@@ -560,7 +560,7 @@ export function HomeShell() {
                             href={project.siteHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.58rem,0.7vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
+                            className="relative z-[70] inline-flex min-h-11 items-center border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                           >
                             Visit site
                           </a>
@@ -570,7 +570,7 @@ export function HomeShell() {
                             href={project.sourceHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative z-[70] border border-foreground/30 px-2 py-1 text-[clamp(0.58rem,0.7vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal"
+                            className="relative z-[70] inline-flex min-h-11 items-center border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
                           >
                             View source
                           </a>
