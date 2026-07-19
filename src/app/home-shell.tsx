@@ -27,6 +27,8 @@ const monthNames = [
   "November",
   "December",
 ];
+const opacityLevels = 8;
+const ringsPerOpacityLevel = 3;
 type Project = {
   name: string;
   description: string;
@@ -336,12 +338,9 @@ function Nucleus({ activity }: { activity: GitHubActivity }) {
     hoveredDay === null
       ? null
       : `${hoveredDay + 1} ${monthNames[Number(activity.month.slice(5, 7)) - 1]}, ${activity.month.slice(0, 4)}`;
-  const hoveredDayHasDots =
-    hoveredDay !== null &&
-    activity.profiles.some((profile) => (profile.dailyCounts[hoveredDay] ?? 0) > 0);
 
   return (
-    <div className="relative w-full max-w-[32rem]">
+    <div data-nucleus className="relative w-full max-w-[32rem]">
       <svg
         ref={svgRef}
         viewBox="0 0 100 100"
@@ -353,12 +352,24 @@ function Nucleus({ activity }: { activity: GitHubActivity }) {
         {Array.from({ length: activity.days }, (_, dayIndex) => {
           const { radius, points } = paths[dayIndex];
           const maximumDots = Math.max(1, Math.min(6, Math.floor(radius / 2)));
-          const activityOpacity =
-            hoveredDay === dayIndex ? "opacity-100" : "opacity-35";
-          const dotsOpacity =
-            hoveredDayHasDots && hoveredDay !== dayIndex
-              ? "opacity-15 transition-opacity duration-300"
-              : "opacity-100";
+          const ringDistance =
+            hoveredDay === null ? null : Math.abs(dayIndex - hoveredDay);
+          const hoverOpacity =
+            ringDistance === null
+              ? null
+              : ringDistance === 0
+                ? 1
+                : Math.max(
+                  0,
+                  0.5 *
+                    (1 -
+                    Math.floor(
+                      (ringDistance - 1) / ringsPerOpacityLevel,
+                    ) /
+                      (opacityLevels - 2)),
+                  );
+          const circleOpacity = hoverOpacity ?? 0.35;
+          const dotsOpacity = hoverOpacity ?? 1;
           const dots = activity.profiles.flatMap((profile, profileIndex) => {
             const count = profile.dailyCounts[dayIndex] ?? 0;
             const visibleCount = Math.min(count, maximumDots);
@@ -376,10 +387,10 @@ function Nucleus({ activity }: { activity: GitHubActivity }) {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="0.3"
-                className={activityOpacity}
                 shapeRendering="crispEdges"
+                style={{ opacity: circleOpacity }}
               />
-              <g className={dotsOpacity}>
+              <g style={{ opacity: dotsOpacity }}>
                 {dots.map((dot, dotIndex) => {
                   const angle =
                     (dotIndex / dots.length) * 360 + dayIndex * 13 + dot.profileIndex * 4;
@@ -679,6 +690,8 @@ export function HomeShell({ githubActivity }: { githubActivity: GitHubActivity }
     };
 
     const moveCursor = (event: PointerEvent) => {
+      const overNucleus =
+        event.target instanceof Element && event.target.closest("[data-nucleus]") !== null;
       const target =
         event.target instanceof Element
           ? event.target.closest("a, button, [data-cursor-target]")
@@ -699,11 +712,20 @@ export function HomeShell({ githubActivity }: { githubActivity: GitHubActivity }
       });
       startGhostAnimation();
 
-      setLinesOpacity("1");
       if (idleTimer) clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => {
-        setLinesOpacity("0.5");
-      }, 500);
+      if (overNucleus) {
+        introCursor.style.opacity = "0";
+        cursor.style.opacity = "0";
+        ghosts.forEach((ghost) => {
+          ghost.style.opacity = "0";
+        });
+        setLinesOpacity("0");
+      } else {
+        setLinesOpacity("1");
+        idleTimer = setTimeout(() => {
+          setLinesOpacity("0.5");
+        }, 500);
+      }
     };
 
     const hideCursor = () => {

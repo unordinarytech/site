@@ -4,7 +4,7 @@ const REVALIDATE_SECONDS = 15 * 60;
 export const githubProfiles = [
   { login: "ronishrohan", name: "Ronish" },
   { login: "kushagra2503", name: "Kushagra" },
-  { login: "amoreX", name: "amoreX" },
+  { login: "amoreX", name: "Nihal" },
 ] as const;
 
 export type GitHubActivity = {
