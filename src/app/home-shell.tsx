@@ -1,11 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { GitHubActivity } from "@/lib/github-activity";
 import { NormalMapFooter } from "./normal-map-footer";
 import { ScrambledIntroduction } from "./text-scramble";
 
 const introEnabled = process.env.NEXT_PUBLIC_ENABLE_INTRO !== "false";
 const scrambleCharacters = "!<>-_\\/[]{}=+*^?#";
+const monthNames = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 type Project = {
   name: string;
   description: string;
@@ -252,7 +273,322 @@ function HoverScrambleText({ children }: { children: string }) {
   );
 }
 
-export function HomeShell() {
+function jaggedCirclePoints(radius: number) {
+  const pixelSize = 0.75;
+  const segments = Math.max(12, Math.ceil((Math.PI * 2 * radius) / pixelSize));
+
+  return Array.from({ length: segments + 1 }, (_, index) => {
+    const angle = (index / segments) * Math.PI * 2;
+    const x =
+      Math.round(((50 + Math.cos(angle) * radius) / pixelSize)) * pixelSize;
+    const y =
+      Math.round(((50 + Math.sin(angle) * radius) / pixelSize)) * pixelSize;
+
+    return `${x},${y}`;
+  }).join(" ");
+}
+
+function Nucleus({ activity }: { activity: GitHubActivity }) {
+  const [hoveredDay, setHoveredDay] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+
+  // Keep the outer ring inside the viewBox, then divide its radius evenly
+  // across every day in the month for consistent ring spacing.
+  const maxRadius = 47;
+  const step = activity.days > 0 ? maxRadius / activity.days : 0;
+  const paths = useMemo(
+    () =>
+      Array.from({ length: activity.days }, (_, index) => {
+        const radius = step * (index + 1);
+        return { radius, points: jaggedCirclePoints(radius) };
+      }),
+    [activity.days, step],
+  );
+
+  const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg || step === 0) return;
+
+    const bounds = svg.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * 100;
+    const y = ((event.clientY - bounds.top) / bounds.height) * 100;
+    const distance = Math.hypot(x - 50, y - 50);
+
+    const tooltipX = event.clientX + 12;
+    const tooltipY = event.clientY + 12;
+    tooltipRef.current?.style.setProperty(
+      "transform",
+      `translate(${tooltipX}px, ${tooltipY}px)`,
+    );
+
+    if (distance > maxRadius) {
+      setHoveredDay(null);
+      return;
+    }
+
+    setHoveredDay(
+      Math.max(0, Math.min(activity.days - 1, Math.ceil(distance / step) - 1)),
+    );
+  };
+
+  const hoveredDate =
+    hoveredDay === null
+      ? null
+      : `${hoveredDay + 1} ${monthNames[Number(activity.month.slice(5, 7)) - 1]}, ${activity.month.slice(0, 4)}`;
+  const hoveredDayHasDots =
+    hoveredDay !== null &&
+    activity.profiles.some((profile) => (profile.dailyCounts[hoveredDay] ?? 0) > 0);
+
+  return (
+    <div className="relative w-full max-w-[32rem]">
+      <svg
+        ref={svgRef}
+        viewBox="0 0 100 100"
+        aria-hidden="true"
+        className="w-full text-accent"
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => setHoveredDay(null)}
+      >
+        {Array.from({ length: activity.days }, (_, dayIndex) => {
+          const { radius, points } = paths[dayIndex];
+          const maximumDots = Math.max(1, Math.min(6, Math.floor(radius / 2)));
+          const activityOpacity =
+            hoveredDay === dayIndex ? "opacity-100" : "opacity-35";
+          const dotsOpacity =
+            hoveredDayHasDots && hoveredDay !== dayIndex
+              ? "opacity-15 transition-opacity duration-300"
+              : "opacity-100";
+          const dots = activity.profiles.flatMap((profile, profileIndex) => {
+            const count = profile.dailyCounts[dayIndex] ?? 0;
+            const visibleCount = Math.min(count, maximumDots);
+
+            return Array.from({ length: visibleCount }, (_, index) => ({
+              overflow: index === visibleCount - 1 && count > visibleCount,
+              profileIndex,
+            }));
+          });
+
+          return (
+            <g key={dayIndex}>
+              <polyline
+                points={points}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="0.3"
+                className={activityOpacity}
+                shapeRendering="crispEdges"
+              />
+              <g className={dotsOpacity}>
+                {dots.map((dot, dotIndex) => {
+                  const angle =
+                    (dotIndex / dots.length) * 360 + dayIndex * 13 + dot.profileIndex * 4;
+                  const angleInRadians = angle * (Math.PI / 180);
+                  const markerSize = dot.overflow ? 1.5 : 1;
+                  const animationDuration = `${10 + dayIndex * 0.22 + dotIndex * 0.08}s`;
+                  const orbitDirection = dayIndex % 2 === 0 ? "normal" : "reverse";
+                  const isPaused = hoveredDay === dayIndex;
+
+                  return (
+                    <g
+                      key={`${dayIndex}-${dot.profileIndex}-${dotIndex}`}
+                      className="nucleus-dot-orbit"
+                      style={{
+                        animationDuration,
+                        animationDirection: orbitDirection,
+                        animationPlayState: isPaused ? "paused" : "running",
+                      }}
+                    >
+                      <rect
+                        className="nucleus-dot-upright"
+                        x={50 + Math.cos(angleInRadians) * radius - markerSize / 2}
+                        y={50 + Math.sin(angleInRadians) * radius - markerSize / 2}
+                        width={markerSize}
+                        height={markerSize}
+                        fill="currentColor"
+                        style={{
+                          animationDuration,
+                          animationDirection:
+                            orbitDirection === "normal" ? "reverse" : "normal",
+                          animationPlayState: isPaused ? "paused" : "running",
+                        }}
+                      />
+                    </g>
+                  );
+                })}
+              </g>
+            </g>
+          );
+        })}
+      </svg>
+      <div
+        ref={tooltipRef}
+        className={`pointer-events-none fixed left-0 top-0 z-[80] w-40 border border-accent/50 bg-background/95 px-2 py-1.5 text-[0.625rem] leading-4 text-accent transition-opacity duration-150 ${
+          hoveredDate ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {hoveredDate && (
+          <>
+            <p className="m-0 border-b border-accent/35 pb-1">{hoveredDate}</p>
+            <ul className="m-0 list-none pt-1">
+              {activity.profiles.map((profile) => (
+                <li key={profile.login}>
+                  {profile.name}: {profile.dailyCounts[hoveredDay ?? 0] ?? 0}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function IntroContent() {
+  return (
+    <div data-scramble-zone className="max-w-[68ch]">
+      <h1 className="m-0 mb-10 text-[clamp(1.1rem,1.8vw,2.1rem)] font-thin leading-[1.25] tracking-[-0.03em]">
+        <HoverScrambleText>Unordinary Software</HoverScrambleText>
+      </h1>
+
+      <p className="mb-6 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
+        <HoverScrambleText>Welcome, stranger.</HoverScrambleText>
+      </p>
+
+      <p className="mb-6 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
+        <HoverScrambleText>
+          {"We build and ship solutions to our own problems, in the open. They tend to be problems other engineers and developers have too. Most of what we make is open source, so feel free to browse our projects on "}
+        </HoverScrambleText>
+        <a
+          href="https://github.com/unordinary"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="relative z-[70] inline-block px-1 text-foreground underline decoration-[1px] decoration-foreground underline-offset-4 hover:bg-accent hover:text-background hover:font-normal hover:decoration-background focus-visible:bg-accent focus-visible:text-background focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-2"
+        >
+          GitHub
+        </a>
+        <HoverScrambleText>
+          {". If something makes your heart flutter, a star is always appreciated."}
+        </HoverScrambleText>
+      </p>
+
+      <p className="mb-8 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
+        <HoverScrambleText>
+          {"If you want to get in touch, say hello wherever you find us."}
+        </HoverScrambleText>
+      </p>
+
+      <p className="mb-4 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
+        <HoverScrambleText>Just kidding, here are our profiles.</HoverScrambleText>
+      </p>
+
+      <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em]">
+        <li>
+          <a
+            href="https://x.com/nihaliscoding/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
+          >
+            <span className="flex items-center gap-2">
+              <ExternalArrow />
+              Nihal Rahman
+            </span>
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://x.com/Finetunedxd"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
+          >
+            <span className="flex items-center gap-2">
+              <ExternalArrow />
+              Kushagra
+            </span>
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://x.com/ronish1o"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
+          >
+            <span className="flex items-center gap-2">
+              <ExternalArrow />
+              Ronish Rohan
+            </span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+function ProjectsContent({
+  orientation = "list",
+}: {
+  orientation?: "list" | "grid";
+}) {
+  return (
+    <>
+      <ul
+        className={
+          orientation === "grid"
+            ? "m-0 grid list-none grid-cols-1 gap-x-8 p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em] sm:grid-cols-2 lg:grid-cols-4"
+            : "m-0 list-none p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em]"
+        }
+      >
+        {projects.map((project) => (
+          <li key={project.name}>
+            <div className="py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center text-foreground">
+                  <ProjectMark mark={project.mark} />
+                </span>
+                <span>
+                  {project.name}
+                  {project.status && (
+                    <span className="text-foreground/55"> ({project.status})</span>
+                  )}
+                </span>
+              </div>
+              <p className="mb-3 mt-2 text-[clamp(0.75rem,0.9vw,1.01rem)] font-thin leading-[1.4] text-foreground/55">
+                {project.description}
+              </p>
+              <div className="flex gap-2">
+                {project.siteHref && (
+                  <a
+                    href={project.siteHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="relative z-[70] inline-flex min-h-11 items-center border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
+                  >
+                    Visit site
+                  </a>
+                )}
+                {project.sourceHref && (
+                  <a
+                    href={project.sourceHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="relative z-[70] inline-flex min-h-11 items-center border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
+                  >
+                    View source
+                  </a>
+                )}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function HomeShell({ githubActivity }: { githubActivity: GitHubActivity }) {
   const [phase, setPhase] = useState<"intro" | "leaving" | "home">(
     introEnabled ? "intro" : "home",
   );
@@ -279,6 +615,7 @@ export function HomeShell() {
     let targetY = window.innerHeight / 2;
     let frame = 0;
     let animating = false;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
     const ghostState = ghosts.map((element, index) => ({
       element,
       x: targetX,
@@ -290,6 +627,18 @@ export function HomeShell() {
     const setPosition = (element: HTMLElement, x: number, y: number) => {
       element.style.setProperty("--cursor-x", `${x}px`);
       element.style.setProperty("--cursor-y", `${y}px`);
+    };
+
+    const lineElements = [
+      ...Array.from(cursor.querySelectorAll<HTMLElement>("span.cursor-line")),
+      ...ghosts.flatMap((ghost) =>
+        Array.from(ghost.querySelectorAll<HTMLElement>("span.cursor-line")),
+      ),
+    ];
+    const setLinesOpacity = (value: string) => {
+      lineElements.forEach((element) => {
+        element.style.opacity = value;
+      });
     };
 
     setPosition(cursor, targetX, targetY);
@@ -349,9 +698,16 @@ export function HomeShell() {
         ghost.style.opacity = "1";
       });
       startGhostAnimation();
+
+      setLinesOpacity("1");
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        setLinesOpacity("0.5");
+      }, 500);
     };
 
     const hideCursor = () => {
+      if (idleTimer) clearTimeout(idleTimer);
       cursor.style.opacity = "0";
       ghosts.forEach((ghost) => {
         ghost.style.opacity = "0";
@@ -367,6 +723,7 @@ export function HomeShell() {
       window.removeEventListener("blur", hideCursor);
       document.removeEventListener("mouseleave", hideCursor);
       cancelAnimationFrame(frame);
+      if (idleTimer) clearTimeout(idleTimer);
     };
   }, []);
 
@@ -408,13 +765,14 @@ export function HomeShell() {
           transitionDelay: phase === "home" ? "0.1s" : "0s",
         }}
       >
+        <div aria-hidden="true" className="crt-lines pointer-events-none fixed inset-0 z-0" />
         <div
           ref={cursorRef}
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-500 md:block"
         >
-          <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent mix-blend-multiply" />
-          <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent mix-blend-multiply" />
+          <span className="cursor-line absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent mix-blend-multiply transition-opacity duration-500" />
+          <span className="cursor-line absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent mix-blend-multiply transition-opacity duration-500" />
           <span
             ref={cursorSquareRef}
             className="absolute left-[calc(var(--cursor-x)-6px)] top-[calc(var(--cursor-y)-6px)] h-3 w-3 bg-accent"
@@ -425,167 +783,38 @@ export function HomeShell() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-40 hidden opacity-0 transition-opacity duration-500 md:block"
         >
-          <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/50 mix-blend-multiply" />
-          <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/50 mix-blend-multiply" />
+          <span className="cursor-line absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/50 mix-blend-multiply transition-opacity duration-500" />
+          <span className="cursor-line absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/50 mix-blend-multiply transition-opacity duration-500" />
         </div>
         <div
           ref={ghostCursorTwoRef}
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-40 hidden opacity-0 transition-opacity duration-500 md:block"
         >
-          <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/25 mix-blend-multiply" />
-          <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/25 mix-blend-multiply" />
+          <span className="cursor-line absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/25 mix-blend-multiply transition-opacity duration-500" />
+          <span className="cursor-line absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/25 mix-blend-multiply transition-opacity duration-500" />
         </div>
         <div
           ref={ghostCursorThreeRef}
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-40 hidden opacity-0 transition-opacity duration-500 md:block"
         >
-          <span className="absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/10 mix-blend-multiply" />
-          <span className="absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/10 mix-blend-multiply" />
+          <span className="cursor-line absolute left-[var(--cursor-x)] top-0 h-full w-[0.5px] bg-accent/10 mix-blend-multiply transition-opacity duration-500" />
+          <span className="cursor-line absolute left-0 top-[var(--cursor-y)] h-[0.5px] w-full bg-accent/10 mix-blend-multiply transition-opacity duration-500" />
         </div>
-        <section className="relative z-[60] grid min-h-[100dvh] grid-rows-[auto_minmax(30dvh,1fr)]">
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.65fr)]">
-            <div className="w-full p-6 md:p-12">
-              <div data-scramble-zone className="max-w-[68ch]">
-            <h1 className="m-0 mb-10 text-[clamp(1.1rem,1.8vw,2.1rem)] font-thin leading-[1.25] tracking-[-0.03em]">
-              <HoverScrambleText>Unordinary Software</HoverScrambleText>
-            </h1>
-
-            <p className="mb-6 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
-              <HoverScrambleText>Welcome, stranger.</HoverScrambleText>
-            </p>
-
-            <p className="mb-6 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
-              <HoverScrambleText>
-                {"We build and ship solutions to our own problems, in the open. They tend to be problems other engineers and developers have too. Most of what we make is open source, so feel free to browse our projects on "}
-              </HoverScrambleText>
-              <a
-                href="https://github.com/unordinary"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative z-[70] inline-block px-1 text-foreground underline decoration-[1px] decoration-foreground underline-offset-4 hover:bg-accent hover:text-background hover:font-normal hover:decoration-background focus-visible:bg-accent focus-visible:text-background focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-2"
-              >
-                GitHub
-              </a>
-              <HoverScrambleText>
-                {". If something makes your heart flutter, a star is always appreciated."}
-              </HoverScrambleText>
-            </p>
-
-            <p className="mb-8 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
-              <HoverScrambleText>
-                {"If you want to get in touch, say hello wherever you find us."}
-              </HoverScrambleText>
-            </p>
-
-            <p className="mb-4 text-[clamp(0.75rem,1vw,1.33rem)] font-thin leading-[1.85] tracking-[-0.02em]">
-              <HoverScrambleText>
-                Just kidding, here are our profiles.
-              </HoverScrambleText>
-            </p>
-
-            <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em]">
-              <li>
-                <a
-                  href="https://x.com/nihaliscoding/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
-                >
-                  <span className="flex items-center gap-2">
-                    <ExternalArrow />
-                  Nihal Rahman
-                  </span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://x.com/Finetunedxd"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
-                >
-                  <span className="flex items-center gap-2">
-                    <ExternalArrow />
-                  Kushagra
-                  </span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://x.com/ronish1o"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative z-[70] flex min-h-11 items-center py-2 hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
-                >
-                  <span className="flex items-center gap-2">
-                    <ExternalArrow />
-                  Ronish Rohan
-                  </span>
-                </a>
-              </li>
-            </ul>
+        <section className="relative z-[60] flex min-h-[100dvh] flex-col">
+          <div className="w-full p-6 md:p-12">
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,68ch)_1fr] lg:items-center lg:gap-16">
+              <IntroContent />
+              <div className="flex items-center justify-center">
+                <Nucleus activity={githubActivity} />
               </div>
             </div>
-
-            <aside className="w-full border-t border-foreground/25 p-6 text-left md:p-12 lg:border-t-0">
-              <h2 className="m-0 mb-5 text-right text-[clamp(0.85rem,1.15vw,1.47rem)] font-thin leading-[1.4] tracking-[-0.03em]">
-                Projects
-              </h2>
-              <ul className="m-0 list-none p-0 text-[clamp(0.75rem,1vw,1.33rem)] font-thin tracking-[-0.02em]">
-                {projects.map((project) => (
-                  <li key={project.name}>
-                    <div className="py-4">
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-foreground">
-                          <ProjectMark mark={project.mark} />
-                        </span>
-                        <span>
-                          {project.name}
-                          {project.status && (
-                            <span className="text-foreground/55">
-                              {" "}
-                              ({project.status})
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      <p className="mb-3 mt-2 text-[clamp(0.75rem,0.9vw,1.01rem)] font-thin leading-[1.4] text-foreground/55">
-                        {project.description}
-                      </p>
-                      <div className="flex gap-2">
-                        {project.siteHref && (
-                          <a
-                            href={project.siteHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="relative z-[70] inline-flex min-h-11 items-center border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
-                          >
-                            Visit site
-                          </a>
-                        )}
-                        {project.sourceHref && (
-                          <a
-                            href={project.sourceHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="relative z-[70] inline-flex min-h-11 items-center border border-foreground/30 px-2 py-1 text-[clamp(0.75rem,0.8vw,0.95rem)] font-thin hover:border-accent hover:bg-accent hover:text-background hover:font-normal md:min-h-0"
-                          >
-                            View source
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </aside>
           </div>
-          <div
-            aria-hidden="true"
-            className="min-h-[30dvh]"
-          />
+          <div className="w-full border-t border-foreground/25 p-6 md:p-12">
+            <ProjectsContent orientation="grid" />
+          </div>
+          <div aria-hidden="true" className="min-h-[30dvh] flex-1" />
         </section>
 
         <footer className="relative isolate aspect-[3/1] min-h-0 overflow-hidden bg-background">
