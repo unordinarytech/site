@@ -60,9 +60,10 @@ const projects: Project[] = [
     mark: "perch",
   },
   {
-    name: "TeamChannel",
+    name: "Coord",
     description: "Shared workspaces for teams and agents",
     sourceHref: "https://github.com/kushagra2503/team-channel",
+    siteHref: "https://coord.unordinary.software/",
     mark: "team-channel",
     status: "in progress",
   },
