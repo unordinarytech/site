@@ -472,7 +472,7 @@ function IntroContent() {
           {"We build and ship solutions to our own problems, in the open. They tend to be problems other engineers and developers have too. Most of what we make is open source, so feel free to browse our projects on "}
         </HoverScrambleText>
         <a
-          href="https://github.com/unordinary"
+          href="https://github.com/unordinarytech"
           target="_blank"
           rel="noopener noreferrer"
           className="relative z-[70] inline-block px-1 text-foreground underline decoration-[1px] decoration-foreground underline-offset-4 hover:bg-accent hover:text-background hover:font-normal hover:decoration-background focus-visible:bg-accent focus-visible:text-background focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-2"
