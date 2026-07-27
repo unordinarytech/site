@@ -57,6 +57,7 @@ const projects: Project[] = [
     name: "Perch",
     description: "Put an agent in your macOS notch",
     siteHref: "https://perch.unordinary.software/",
+    sourceHref: "https://github.com/unordinarytech/perch",
     mark: "perch",
   },
   {
